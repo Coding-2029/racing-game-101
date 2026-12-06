@@ -1,0 +1,626 @@
+<!DOCTYPE html><html><head><title>English 101</title><meta http-equiv="content-type" content="text/html; charset=UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui=1"><meta charset="UTF-8"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="description" content=""><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icon64.png"><link rel="apple-touch-icon" sizes="180x180" href="icon180.png"><link rel="icon" type="image/png" sizes="32x32" href="icon32.png"><link rel="icon" type="image/png" sizes="16x16" href="icon16.png"><style>html,body {
+  margin: 0;
+  padding: 0;
+  background-color: #000;
+  overflow:hidden;
+  font-family: Verdana;
+}
+.noselect {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -khtml-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+#canvaswrapper {
+  text-align: center ;
+}
+</style><style>@font-face { font-family: "BitCell" ; src: url("fonts/BitCell.ttf") format("truetype"); }</style><script>window.fonts = ["BitCell"]</script></head><body class="noselect custom-cursor" oncontextmenu="return false;"><div id="canvaswrapper"></div><script type="text/javascript">var resources = {"images":[{"file":"icon.png","version":0,"size":0,"properties":{}},{"file":"sprite.png","version":1,"size":126,"properties":{"frames":1,"fps":5}}],"assets":[],"maps":{},"sounds":[],"music":[]};
+var graphics = "M1";
+
+</script><script type="text/javascript">var orientation = 'any' ;
+var aspect = 'free' ;
+var ms_libs = [] ;
+window.skip_service_worker = true;
+window.exported_project = true;
+window.ms_use_server = false ;
+</script><script src="compiler.js"></script><script src="parser.js"></script><script src="processor.js"></script><script src="program.js"></script><script src="routine.js"></script><script src="runner.js"></script><script src="token.js"></script><script src="tokenizer.js"></script><script src="transpiler.js"></script><script src="microengine.js"></script></body><script type="text/javascript">//
+//
+// The game is started with the code below.
+// Once you have received the "started" signal (see below),
+// you can do the following:
+// 1) Inject functions or objects into the global context of the microStudio engine, example:
+//
+//   window.player.setGlobal("special_callback",function(x) { console.info(x) }) ;
+//   // Your microScript code can now call the "special_callback" function
+//
+// 2) Call microScript global functions from your JavaScript code, example:
+//
+//   window.player.call("call_me_from_javascript",[10,1000]) ;
+//   // arguments to the function call are provided as an array
+//
+// 3) Run a microScript code snippet from your JavaScript code, example:
+//
+//   window.player.exec("player.position_x = 50",function(result) { console.log(result) ; }) ;
+//
+
+window.addEventListener("load",function() {
+  window.player = new Player(function(event) {
+    if (event.name == "started") {
+      // signal that the game is started
+    }
+    else if (event.name == "log") {
+      // console.info(event.data) ;
+    }
+  }) ;
+  document.body.focus() ;
+}) ;
+
+</script><script id="code" type="text/x-microscript">
+
+
+// file: main.ms
+function()
+init = function()
+  // Player car variables
+  car_x = 0
+  car_y = -60
+  car_speed = 3
+  
+  // Road and obstacle variables
+  road_width = 140
+  stripe_y = 0
+  
+  // Enemy traffic car
+  enemy_x = 0
+  enemy_y = 120
+  enemy_speed = 2.5
+  
+  // Score and game state
+  score = 0
+  game_over = false
+end
+
+update = function()
+  // Restart game by tapping screen or pressing SPACE
+  if game_over then
+    if touch.press or keyboard.SPACE then
+      init()
+    end
+    return
+  end
+
+  // 1. Mobile Touch Steering (Left vs. Right side of screen)
+  if touch.touching then
+    if touch.x < 0 then
+      car_x -= car_speed
+    elsif touch.x > 0 then
+      car_x += car_speed
+    end
+  end
+
+  // Keep Keyboard Steering working for PC users too
+  if keyboard.LEFT then car_x -= car_speed end
+  if keyboard.RIGHT then car_x += car_speed end
+
+  // Keep car inside the road boundaries
+  local limit = (road_width / 2) - 12
+  if car_x < -limit then car_x = -limit end
+  if car_x > limit then car_x = limit end
+
+  // 2. Scroll the center road stripes downward
+  stripe_y -= 4
+  if stripe_y < -40 then
+    stripe_y = 0
+  end
+
+  // 3. Move enemy traffic downward
+  enemy_y -= enemy_speed
+  if enemy_y < -120 then
+    enemy_y = 120
+    enemy_x = (random.next() - 0.5) * (road_width - 30)
+    score += 1
+    enemy_speed += 0.15
+  end
+
+  // 4. Check for crash
+  if abs(car_x - enemy_x) < 18 and abs(car_y - enemy_y) < 30 then
+    game_over = true
+  end
+end
+
+draw = function()
+  // Fill background with grass green
+  screen.clear("rgb(34, 139, 34)")
+
+  // Draw gray asphalt road in the center
+  screen.fillRect(0, 0, road_width, 200, "rgb(60, 60, 60)")
+  
+  // Draw white road borders
+  screen.fillRect(-road_width / 2, 0, 4, 200, "white")
+  screen.fillRect(road_width / 2, 0, 4, 200, "white")
+
+  // Draw moving yellow center dashes
+  for y = -120 to 120 by 40
+    screen.fillRect(0, y + stripe_y, 4, 20, "yellow")
+  end
+
+  // Draw Player Car (Blue)
+  screen.fillRect(car_x, car_y, 18, 30, "rgb(0, 150, 255)")
+  screen.fillRect(car_x, car_y + 5, 14, 6, "rgb(180, 230, 255)")
+
+  // Draw Enemy Car (Red)
+  screen.fillRect(enemy_x, enemy_y, 18, 30, "rgb(230, 40, 40)")
+  screen.fillRect(enemy_x, enemy_y - 5, 14, 6, "rgb(255, 180, 180)")
+
+  // Draw Score UI
+  screen.drawText("Score: " + score, -110, 85, 12, "white")
+
+  // Draw Game Over message
+  if game_over then
+    screen.fillRect(0, 0, 180, 60, "rgba(0, 0, 0, 0.8)")
+    screen.drawText("CRASHED!", 0, 10, 18, "red")
+    screen.drawText("Tap screen to restart", 0, -12, 10, "white")
+  end
+end
+init = function()
+  // Persistent currency & upgrades (kept across restarts)
+  if coins == undefined then coins = 0 end
+  if speed_level == undefined then speed_level = 1 end
+  if size_level == undefined then size_level = 1 end
+
+  // Player car variables (affected by upgrades)
+  car_x = 0
+  car_y = -60
+  car_speed = 2.5 + (speed_level * 0.5)
+  car_width = 20 - (size_level * 2) // Smaller car = easier dodging!
+  
+  // Road variables
+  road_width = 140
+  stripe_y = 0
+  
+  // Enemy traffic car
+  enemy_x = 0
+  enemy_y = 120
+  enemy_speed = 2.5
+  
+  // Collectible Coin
+  coin_x = 30
+  coin_y = 160
+  
+  // Timer, Score, and Menus
+  score = 0
+  timer = 0
+  game_over = false
+  paused = false
+  shop_open = false
+  cooldown = 0 // Prevents accidental double-taps on menus
+end
+
+update = function()
+  if cooldown > 0 then cooldown -= 1 end
+
+  // 1. Handle Shop Menu
+  if shop_open then
+    // Buy Speed Upgrade (Cost: 5 coins)
+    if (keyboard.press.KEY_1 or (touch.press and touch.y > 0 and touch.y < 35)) and cooldown == 0 then
+      if coins >= 5 and speed_level < 5 then
+        coins -= 5
+        speed_level += 1
+        car_speed = 2.5 + (speed_level * 0.5)
+        audio.beep("square tempo 300 C5 E5 G5")
+        cooldown = 15
+      end
+    end
+    // Buy Compact Car Upgrade (Cost: 5 coins)
+    if (keyboard.press.KEY_2 or (touch.press and touch.y < 0 and touch.y > -35)) and cooldown == 0 then
+      if coins >= 5 and size_level < 4 then
+        coins -= 5
+        size_level += 1
+        car_width = 20 - (size_level * 2)
+        audio.beep("square tempo 300 C5 E5 G5")
+        cooldown = 15
+      end
+    end
+    // Close Shop (Press U or tap bottom)
+    if (keyboard.press.U or (touch.press and touch.y < -45)) and cooldown == 0 then
+      shop_open = false
+      cooldown = 15
+    end
+    return
+  end
+
+  // 2. Toggle Pause Menu (Press P or tap top-right corner)
+  if not game_over then
+    if (keyboard.press.P or (touch.press and touch.x > 80 and touch.y > 65)) and cooldown == 0 then
+      paused = not paused
+      cooldown = 15
+      audio.beep("sine tempo 400 A4")
+    end
+  end
+
+  // Open Shop from Pause or Game Over (Press U or tap top-left)
+  if (paused or game_over) and cooldown == 0 then
+    if keyboard.press.U or (touch.press and touch.x < -60 and touch.y > 65) then
+      shop_open = true
+      cooldown = 15
+      return
+    end
+  end
+
+  if paused then return end
+
+  // 3. Restart Game if Crashed
+  if game_over then
+    if (touch.press or keyboard.SPACE) and cooldown == 0 then
+      init()
+    end
+    return
+  end
+
+  // 4. Update Survival Timer (60 updates = 1 second)
+  timer += 1 / 60
+
+  // 5. Player Steering (Touch + Keyboard)
+  if touch.touching and touch.y < 60 then
+    if touch.x < 0 then car_x -= car_speed end
+    if touch.x > 0 then car_x += car_speed end
+  end
+  if keyboard.LEFT then car_x -= car_speed end
+  if keyboard.RIGHT then car_x += car_speed end
+
+  local limit = (road_width / 2) - (car_width / 2) - 4
+  if car_x < -limit then car_x = -limit end
+  if car_x > limit then car_x = limit end
+
+  // 6. Scroll Road Stripes
+  stripe_y -= 4
+  if stripe_y < -40 then stripe_y = 0 end
+
+  // 7. Move and Collect Coins
+  coin_y -= 2.5
+  if coin_y < -120 then
+    coin_y = 140
+    coin_x = (random.next() - 0.5) * (road_width - 30)
+  end
+  if abs(car_x - coin_x) < (car_width / 2 + 8) and abs(car_y - coin_y) < 20 then
+    coins += 1
+    coin_y = 140
+    coin_x = (random.next() - 0.5) * (road_width - 30)
+    // Play coin pickup chime!
+    audio.beep("sine tempo 400 E5 B5")
+  end
+
+  // 8. Move Enemy Car & Check Crash
+  enemy_y -= enemy_speed
+  if enemy_y < -120 then
+    enemy_y = 120
+    enemy_x = (random.next() - 0.5) * (road_width - 30)
+    score += 1
+    enemy_speed += 0.15
+  end
+
+  if abs(car_x - enemy_x) < (car_width / 2 + 8) and abs(car_y - enemy_y) < 28 then
+    game_over = true
+    cooldown = 20
+    // Play low crash buzz!
+    audio.beep("sawtooth tempo 200 G2 C2")
+  end
+end
+
+draw = function()
+  // Grass & Road
+  screen.clear("rgb(34, 139, 34)")
+  screen.fillRect(0, 0, road_width, 200, "rgb(60, 60, 60)")
+  screen.fillRect(-road_width / 2, 0, 4, 200, "white")
+  screen.fillRect(road_width / 2, 0, 4, 200, "white")
+
+  for y = -120 to 120 by 40
+    screen.fillRect(0, y + stripe_y, 4, 20, "yellow")
+  end
+
+  // Draw Spinning Gold Coin
+  screen.fillRound(coin_x, coin_y, 12, 12, "gold")
+  screen.drawText("$", coin_x, coin_y, 8, "orange")
+
+  // Draw Player Car
+  screen.fillRect(car_x, car_y, car_width, 30, "rgb(0, 150, 255)")
+  screen.fillRect(car_x, car_y + 5, car_width - 4, 6, "rgb(180, 230, 255)")
+
+  // Draw Enemy Car
+  screen.fillRect(enemy_x, enemy_y, 18, 30, "rgb(230, 40, 40)")
+  screen.fillRect(enemy_x, enemy_y - 5, 14, 6, "rgb(255, 180, 180)")
+
+  // Top HUD: Score, Coins, Time, and Pause Button
+  screen.drawText("Score: " + score, -115, 88, 10, "white")
+  screen.drawText("Coins: " + coins, -115, 74, 10, "gold")
+  screen.drawText("Time: " + floor(timer) + "s", 0, 88, 10, "white")
+  
+  // On-screen Pause button (Top Right)
+  screen.fillRect(105, 82, 42, 18, "rgba(0,0,0,0.6)")
+  screen.drawText("PAUSE", 105, 82, 8, "white")
+
+  // Pause Overlay
+  if paused and not shop_open then
+    screen.fillRect(0, 0, 190, 90, "rgba(0, 0, 0, 0.85)")
+    screen.drawText("PAUSED", 0, 22, 18, "yellow")
+    screen.drawText("Press P or tap PAUSE to resume", 0, 0, 9, "white")
+    screen.drawText("Press U or tap Top-Left for SHOP", 0, -20, 9, "gold")
+  end
+
+  // Game Over Overlay
+  if game_over and not shop_open then
+    screen.fillRect(0, 0, 200, 95, "rgba(0, 0, 0, 0.85)")
+    screen.drawText("CRASHED! Time: " + floor(timer) + "s", 0, 25, 14, "red")
+    screen.drawText("Tap screen or SPACE to restart", 0, 4, 9, "white")
+    screen.drawText("Press U or tap Top-Left for SHOP", 0, -18, 9, "gold")
+  end
+
+  // Car Upgrade Shop Overlay
+  if shop_open then
+    screen.fillRect(0, 0, 220, 150, "rgb(25, 25, 45)")
+    screen.drawText("GARAGE UPGRADES (Coins: " + coins + ")", 0, 55, 11, "gold")
+    
+    // Speed Option
+    screen.fillRect(0, 18, 190, 26, "rgb(50, 50, 80)")
+    screen.drawText("[1] Steering Speed Lv." + speed_level + " (5 Coins)", 0, 18, 9, "white")
+    
+    // Compact Body Option
+    screen.fillRect(0, -18, 190, 26, "rgb(50, 50, 80)")
+    screen.drawText("[2] Slim Car Body Lv." + size_level + " (5 Coins)", 0, -18, 9, "white")
+    
+    // Exit Shop
+    screen.fillRect(0, -55, 120, 22, "rgb(180, 40, 40)")
+    screen.drawText("EXIT SHOP [U]", 0, -55, 9, "white")
+  end
+end
+init = function()
+  // Persistent currency & upgrades
+  if coins == undefined then coins = 0 end
+  if speed_level == undefined then speed_level = 1 end
+  if size_level == undefined then size_level = 1 end
+
+  // Player car variables
+  car_x = 0
+  car_y = -60
+  car_speed = 2.5 + (speed_level * 0.5)
+  car_width = 20 - (size_level * 2)
+  
+  // Road variables
+  road_width = 140
+  stripe_y = 0
+  
+  // Roadside Town & Buildings (Left and Right)
+  // Each building stores: x, y, width, height, color, roof_color
+  buildings = [
+    object x = -110 y = 80 w = 45 h = 35 col = "rgb(180, 90, 60)" roof = "rgb(110, 45, 30)" end,
+    object x = -115 y = -30 w = 50 h = 40 col = "rgb(210, 180, 110)" roof = "rgb(140, 100, 50)" end,
+    object x = 110 y = 50 w = 48 h = 38 col = "rgb(120, 150, 190)" roof = "rgb(60, 80, 120)" end,
+    object x = 112 y = -70 w = 44 h = 32 col = "rgb(190, 120, 120)" roof = "rgb(130, 50, 50)" end
+  ]
+  
+  // Enemy traffic car
+  enemy_x = 0
+  enemy_y = 120
+  enemy_speed = 2.5
+  
+  // Collectible Coin
+  coin_x = 30
+  coin_y = 160
+  
+  // Timer, Score, and Menus
+  score = 0
+  timer = 0
+  game_over = false
+  paused = false
+  shop_open = false
+  cooldown = 0
+end
+
+update = function()
+  if cooldown > 0 then cooldown -= 1 end
+
+  // 1. Handle Shop Menu
+  if shop_open then
+    if (keyboard.press.KEY_1 or (touch.press and touch.y > 0 and touch.y < 35)) and cooldown == 0 then
+      if coins >= 5 and speed_level < 5 then
+        coins -= 5
+        speed_level += 1
+        car_speed = 2.5 + (speed_level * 0.5)
+        audio.beep("square tempo 300 C5 E5 G5")
+        cooldown = 15
+      end
+    end
+    if (keyboard.press.KEY_2 or (touch.press and touch.y < 0 and touch.y > -35)) and cooldown == 0 then
+      if coins >= 5 and size_level < 4 then
+        coins -= 5
+        size_level += 1
+        car_width = 20 - (size_level * 2)
+        audio.beep("square tempo 300 C5 E5 G5")
+        cooldown = 15
+      end
+    end
+    if (keyboard.press.U or (touch.press and touch.y < -45)) and cooldown == 0 then
+      shop_open = false
+      cooldown = 15
+    end
+    return
+  end
+
+  // 2. Toggle Pause Menu
+  if not game_over then
+    if (keyboard.press.P or (touch.press and touch.x > 80 and touch.y > 65)) and cooldown == 0 then
+      paused = not paused
+      cooldown = 15
+      audio.beep("sine tempo 400 A4")
+    end
+  end
+
+  // Open Shop from Pause or Game Over
+  if (paused or game_over) and cooldown == 0 then
+    if keyboard.press.U or (touch.press and touch.x < -60 and touch.y > 65) then
+      shop_open = true
+      cooldown = 15
+      return
+    end
+  end
+
+  if paused then return end
+
+  // 3. Restart Game if Crashed
+  if game_over then
+    if (touch.press or keyboard.SPACE) and cooldown == 0 then
+      init()
+    end
+    return
+  end
+
+  // 4. Update Survival Timer
+  timer += 1 / 60
+
+  // 5. Player Steering
+  if touch.touching and touch.y < 60 then
+    if touch.x < 0 then car_x -= car_speed end
+    if touch.x > 0 then car_x += car_speed end
+  end
+  if keyboard.LEFT then car_x -= car_speed end
+  if keyboard.RIGHT then car_x += car_speed end
+
+  local limit = (road_width / 2) - (car_width / 2) - 4
+  if car_x < -limit then car_x = -limit end
+  if car_x > limit then car_x = limit end
+
+  // 6. Scroll Road Stripes & Town Buildings together
+  local world_speed = 4
+  stripe_y -= world_speed
+  if stripe_y < -40 then stripe_y = 0 end
+
+  for b in buildings
+    b.y -= world_speed
+    // Wrap building back to the top when it goes off-screen
+    if b.y < -135 then
+      b.y = 135
+    end
+  end
+
+  // 7. Move and Collect Coins
+  coin_y -= 2.5
+  if coin_y < -120 then
+    coin_y = 140
+    coin_x = (random.next() - 0.5) * (road_width - 30)
+  end
+  if abs(car_x - coin_x) < (car_width / 2 + 8) and abs(car_y - coin_y) < 20 then
+    coins += 1
+    coin_y = 140
+    coin_x = (random.next() - 0.5) * (road_width - 30)
+    audio.beep("sine tempo 400 E5 B5")
+  end
+
+  // 8. Move Enemy Car & Check Crash
+  enemy_y -= enemy_speed
+  if enemy_y < -120 then
+    enemy_y = 120
+    enemy_x = (random.next() - 0.5) * (road_width - 30)
+    score += 1
+    enemy_speed += 0.15
+  end
+
+  if abs(car_x - enemy_x) < (car_width / 2 + 8) and abs(car_y - enemy_y) < 28 then
+    game_over = true
+    cooldown = 20
+    audio.beep("sawtooth tempo 200 G2 C2")
+  end
+end
+
+// Helper function to draw a single house/building with a roof and windows
+drawBuilding = function(b)
+  // Sidewalk pad underneath the building
+  screen.fillRect(b.x, b.y, b.w + 10, b.h + 10, "rgb(140, 140, 140)")
+  // Main building walls
+  screen.fillRect(b.x, b.y, b.w, b.h, b.col)
+  // Pitched roof ridge in the center
+  screen.fillRect(b.x, b.y, b.w - 8, b.h - 10, b.roof)
+  // Two glowing yellow windows
+  screen.fillRect(b.x - 10, b.y - 8, 6, 6, "rgb(255, 240, 140)")
+  screen.fillRect(b.x + 10, b.y - 8, 6, 6, "rgb(255, 240, 140)")
+end
+
+draw = function()
+  // Grass & Road
+  screen.clear("rgb(34, 139, 34)")
+  screen.fillRect(0, 0, road_width, 200, "rgb(60, 60, 60)")
+  screen.fillRect(-road_width / 2, 0, 4, 200, "white")
+  screen.fillRect(road_width / 2, 0, 4, 200, "white")
+
+  // Draw Roadside Town Buildings
+  for b in buildings
+    drawBuilding(b)
+  end
+
+  // Draw Road Stripes
+  for y = -120 to 120 by 40
+    screen.fillRect(0, y + stripe_y, 4, 20, "yellow")
+  end
+
+  // Draw Spinning Gold Coin
+  screen.fillRound(coin_x, coin_y, 12, 12, "gold")
+  screen.drawText("$", coin_x, coin_y, 8, "orange")
+
+  // Draw Player Car
+  screen.fillRect(car_x, car_y, car_width, 30, "rgb(0, 150, 255)")
+  screen.fillRect(car_x, car_y + 5, car_width - 4, 6, "rgb(180, 230, 255)")
+
+  // Draw Enemy Car
+  screen.fillRect(enemy_x, enemy_y, 18, 30, "rgb(230, 40, 40)")
+  screen.fillRect(enemy_x, enemy_y - 5, 14, 6, "rgb(255, 180, 180)")
+
+  // Top HUD (with dark backing pill so text stays readable over roofs)
+  screen.fillRect(-115, 81, 65, 26, "rgba(0, 0, 0, 0.5)")
+  screen.drawText("Score: " + score, -115, 88, 10, "white")
+  screen.drawText("Coins: " + coins, -115, 74, 10, "gold")
+  screen.drawText("Time: " + floor(timer) + "s", 0, 88, 10, "white")
+  
+  // On-screen Pause button
+  screen.fillRect(105, 82, 42, 18, "rgba(0,0,0,0.6)")
+  screen.drawText("PAUSE", 105, 82, 8, "white")
+
+  // Pause Overlay
+  if paused and not shop_open then
+    screen.fillRect(0, 0, 190, 90, "rgba(0, 0, 0, 0.85)")
+    screen.drawText("PAUSED", 0, 22, 18, "yellow")
+    screen.drawText("Press P or tap PAUSE to resume", 0, 0, 9, "white")
+    screen.drawText("Press U or tap Top-Left for SHOP", 0, -20, 9, "gold")
+  end
+
+  // Game Over Overlay
+  if game_over and not shop_open then
+    screen.fillRect(0, 0, 200, 95, "rgba(0, 0, 0, 0.85)")
+    screen.drawText("CRASHED! Time: " + floor(timer) + "s", 0, 25, 14, "red")
+    screen.drawText("Tap screen or SPACE to restart", 0, 4, 9, "white")
+    screen.drawText("Press U or tap Top-Left for SHOP", 0, -18, 9, "gold")
+  end
+
+  // Car Upgrade Shop Overlay
+  if shop_open then
+    screen.fillRect(0, 0, 220, 150, "rgb(25, 25, 45)")
+    screen.drawText("GARAGE UPGRADES (Coins: " + coins + ")", 0, 55, 11, "gold")
+    
+    screen.fillRect(0, 18, 190, 26, "rgb(50, 50, 80)")
+    screen.drawText("[1] Steering Speed Lv." + speed_level + " (5 Coins)", 0, 18, 9, "white")
+    
+    screen.fillRect(0, -18, 190, 26, "rgb(50, 50, 80)")
+    screen.drawText("[2] Slim Car Body Lv." + size_level + " (5 Coins)", 0, -18, 9, "white")
+    
+    screen.fillRect(0, -55, 120, 22, "rgb(180, 40, 40)")
+    screen.drawText("EXIT SHOP [U]", 0, -55, 9, "white")
+  end
+end
+
+
+
+
+end()
+
+
+</script></html>
